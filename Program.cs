@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia;
+using RdpEditor.Services;
 
 namespace RdpEditor;
 
@@ -39,6 +40,8 @@ internal static class Program
 
         try
         {
+            // Vor dem ersten Avalonia-Aufruf: die Grafik-DLLs aus der EXE.
+            NativeDlls.Bereitstellen();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception ex)

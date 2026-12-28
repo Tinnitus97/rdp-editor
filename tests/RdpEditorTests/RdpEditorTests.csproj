@@ -30,6 +30,7 @@
     <Compile Include="../../Services/RdpGroups.cs" />
     <Compile Include="../../Services/RdpRates.cs" />
     <Compile Include="../../Services/UdpTransport.cs" />
+    <Compile Include="../../Services/NativeDlls.cs" />
   </ItemGroup>
 
 </Project>
