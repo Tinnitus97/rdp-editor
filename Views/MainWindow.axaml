@@ -166,9 +166,13 @@
                             </ItemsControl.ItemsPanel>
 
                             <!-- Die Lage der Kachel auf der Fläche steht am
-                                 Behälter, nicht an der Kachel selbst. -->
+                                 Behälter, nicht an der Kachel selbst. Kompiliert
+                                 gebunden (x:DataType): Über Reflection fände die
+                                 Bindung MapX/MapY mit Native AOT nicht - sie
+                                 werden im Code nur gesetzt, nie gelesen -, und
+                                 alle Kacheln lägen oben links übereinander. -->
                             <ItemsControl.ItemContainerTheme>
-                                <ControlTheme TargetType="ContentPresenter" x:CompileBindings="False">
+                                <ControlTheme TargetType="ContentPresenter" x:DataType="vm:MonitorTileViewModel">
                                     <Setter Property="Canvas.Left" Value="{Binding MapX}"/>
                                     <Setter Property="Canvas.Top" Value="{Binding MapY}"/>
                                 </ControlTheme>
