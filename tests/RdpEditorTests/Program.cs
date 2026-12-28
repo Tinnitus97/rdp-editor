@@ -48,8 +48,59 @@ internal static class Program
         PruefeTransport();
 
         Console.WriteLine();
+        Console.WriteLine("Eingebettete DLLs");
+        EingebetteteDlls();
+
+        Console.WriteLine();
         Console.WriteLine($"{_passed} bestanden, {_failed} gescheitert.");
         return _failed == 0 ? 0 : 1;
+    }
+
+    // ============================================================ NativeDlls
+
+    private static void EingebetteteDlls()
+    {
+        var inhalt = new byte[300_000];
+        new Random(1).NextBytes(inhalt);
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(inhalt)).ToLowerInvariant();
+        var gepackt = new MemoryStream();
+        using (var packer = new System.IO.Compression.BrotliStream(gepackt, System.IO.Compression.CompressionLevel.Fastest, true))
+            packer.Write(inhalt);
+        var ausgepackt = 0;
+        Stream Quelle() { ausgepackt++; return new MemoryStream(gepackt.ToArray()); }
+
+        var dir = Path.Combine(Path.GetTempPath(), "RdpEditorTests-" + Guid.NewGuid().ToString("N"));
+        var ziel = Path.Combine(dir, "nativ", "probe.dll");
+        try
+        {
+            using (var erste = NativeDlls.Auspacken(Quelle, sha, ziel))
+            {
+                Check("DLL wird ausgepackt", File.ReadAllBytes(ziel).AsSpan().SequenceEqual(inhalt));
+                Check("keine halben Dateien daneben", Directory.GetFiles(Path.GetDirectoryName(ziel)!).Length == 1);
+
+                using var zweite = NativeDlls.Auspacken(Quelle, sha, ziel);
+                Check("zweiter Start packt nicht noch einmal aus", ausgepackt == 1, $"{ausgepackt}x");
+            }
+
+            // Der Temp-Ordner gehört jedem Programm des Benutzers: Eine
+            // untergeschobene DLL darf nie geladen werden.
+            File.WriteAllText(ziel, "untergeschoben");
+            using (NativeDlls.Auspacken(Quelle, sha, ziel))
+                Check("fremde DLL unter dem Namen wird ersetzt",
+                    ausgepackt == 2 && File.ReadAllBytes(ziel).AsSpan().SequenceEqual(inhalt));
+
+            var abgelehnt = false;
+            try { NativeDlls.Auspacken(Quelle, new string('0', 64), Path.Combine(dir, "falsch.dll")).Dispose(); }
+            catch (InvalidDataException) { abgelehnt = true; }
+            Check("falsche Prüfsumme wird abgelehnt", abgelehnt);
+
+            NativeDlls.Bereitstellen();
+            Check("ohne eingebettete DLLs passiert nichts", true);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); } catch { }
+        }
     }
 
     // ============================================================ Parser

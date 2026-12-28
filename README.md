@@ -207,13 +207,21 @@ dotnet build RdpEditor.csproj -c Release
 dotnet run --project tests/RdpEditorTests -c Release
 ```
 
-Eine einzelne, eigenständige EXE:
+Eine einzelne, eigenständige EXE mit Native AOT – vorab in Maschinencode
+übersetzt, ohne vorausgesetzte .NET-Laufzeit, startet am schnellsten:
 
 ```
-dotnet publish RdpEditor.csproj -c Release -r win-x64 -o publish \
-  --self-contained true -p:PublishSingleFile=true \
-  -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+dotnet publish RdpEditor.csproj -c Release -r win-x64 -o publish -p:Bauart=aot
 ```
+
+Zum Bauen braucht das die C++-Werkzeuge von Visual Studio („Desktopentwicklung
+mit C++“), zum Laufen nichts. Die Grafik-DLLs von Avalonia stecken gepackt in
+der EXE und werden beim Start in den Temp-Ordner gelegt – es bleibt bei einer
+Datei. Ohne C++-Werkzeuge baut `-p:Bauart=selfcontained` eine EXE mit
+eingepacktem .NET. Beides steht in `Bauart.targets`.
+
+`tests/Starttest.ps1` startet die fertige EXE einmal und prüft, ob das Fenster
+erscheint – mit Native AOT fällt manches erst beim Start auf.
 
 Beides läuft auch in der Werkbank unter `.github/workflows/build.yml`; die
 fertige `RdpEditor.exe` hängt dort an jedem Lauf.
