@@ -226,6 +226,11 @@ erscheint – mit Native AOT fällt manches erst beim Start auf.
 Beides läuft auch in der Werkbank unter `.github/workflows/build.yml`; die
 fertige `RdpEditor.exe` hängt dort an jedem Lauf.
 
+Veröffentlicht wird über `.github/workflows/release.yml`: Nummer in
+`RdpEditor.csproj` und `app.manifest` setzen, dann ein Etikett `v1.0.2` pushen
+oder unter Actions „Run workflow“ mit der Nummer starten. Die EXE kommt samt
+`SHA256SUMS.txt` unter [Releases](https://github.com/Tinnitus97/rdp-editor/releases).
+
 Die Prüfungen kommen ohne Testrahmen und ohne Windows aus – deshalb steht die
 Auswahllogik (`MonitorSelection`) getrennt von der Bildschirmermittlung
 (`MonitorScan`): Was entschieden wird, ist prüfbar, ohne dass ein Bildschirm

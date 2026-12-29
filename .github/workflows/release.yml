@@ -1,0 +1,89 @@
+name: Veröffentlichen
+
+# Legt eine Veröffentlichung mit der fertigen RdpEditor.exe an.
+#
+# Auslösen: ein Etikett v1.0.2 pushen oder unter Actions „Run workflow“ mit
+# der Nummer. Die Nummer muss zu <Version> in RdpEditor.csproj und zur
+# assemblyIdentity in app.manifest passen – sonst bricht der Lauf ab, bevor
+# etwas gebaut wird.
+#
+# Gebaut wird genauso wie in build.yml: Native AOT, danach startet
+# tests/Starttest.ps1 die EXE. Abgelegt wird nur, was ein Fenster zeigt.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+  workflow_dispatch:
+    inputs:
+      nummer:
+        description: 'Versionsnummer, z.B. 1.0.2 (ohne v)'
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  programm:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/dotnet-lts
+
+      - name: Version und Etikett bestimmen
+        id: version
+        shell: pwsh
+        env:
+          EINGABE: ${{ github.event_name == 'workflow_dispatch' && inputs.nummer || github.ref_name }}
+        run: |
+          $version = $env:EINGABE.Trim().TrimStart('v')
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            Write-Host "::error::'$version' ist keine Versionsnummer der Form 1.2.3."
+            exit 1
+          }
+          $inFile = ([xml](Get-Content 'RdpEditor.csproj')).Project.PropertyGroup.Version |
+                    Where-Object { $_ }
+          if ($inFile -ne $version) {
+            Write-Host "::error::Nummer $version passt nicht zu <Version>$inFile</Version> in RdpEditor.csproj. Bitte erst die Projektdatei anpassen."
+            exit 1
+          }
+          $inManifest = ([xml](Get-Content 'app.manifest')).assembly.assemblyIdentity.version
+          if ($inManifest -ne "$version.0") {
+            Write-Host "::error::Nummer $version passt nicht zu assemblyIdentity version=""$inManifest"" in app.manifest."
+            exit 1
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=v$version"    >> $env:GITHUB_OUTPUT
+
+      - name: Prüfungen ausführen
+        run: dotnet run --project tests/RdpEditorTests -c Release
+
+      - name: Kompilieren (Native AOT)
+        shell: pwsh
+        run: |
+          dotnet publish RdpEditor.csproj -c Release -r win-x64 -o publish -p:Bauart=aot -p:DebugType=None
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'publish/RdpEditor.exe')) { throw 'RdpEditor.exe wurde nicht erzeugt.' }
+
+      - name: Startet die EXE?
+        shell: powershell
+        run: ./tests/Starttest.ps1
+
+      - name: Prüfsumme bilden
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash publish/RdpEditor.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash *RdpEditor.exe" | Out-File publish/SHA256SUMS.txt -Encoding ascii
+
+      - name: Veröffentlichung anlegen
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: RDP-Editor ${{ steps.version.outputs.version }}
+          files: |
+            publish/RdpEditor.exe
+            publish/SHA256SUMS.txt
+          generate_release_notes: true
