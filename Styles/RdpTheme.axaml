@@ -2,7 +2,7 @@
     Das Aussehen des Editors: die Farbtafel (Catppuccin, hell und dunkel) und
     die Stile, die das Fenster benutzt.
 
-    Dieselbe Tafel wie in COMPULANInstall - damit beide Programme auf einem
+    Dieselbe Tafel wie in CLInstall - damit beide Programme auf einem
     Rechner nicht wie Fremde nebeneinander stehen.
 -->
 <Styles xmlns="https://github.com/avaloniaui"

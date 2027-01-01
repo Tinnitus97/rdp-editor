@@ -9,7 +9,7 @@
     benutzt, steht ausschliesslich in der Datei - und dort schreibt es mstsc
     nie von selbst hinein.
 
-    Gebaut wie COMPULANInstall: .NET 10 mit Avalonia, veroeffentlicht als eine
+    Gebaut wie CLInstall: .NET 10 mit Avalonia, veroeffentlicht als eine
     einzelne, eigenstaendige EXE ohne Installation.
   -->
 
